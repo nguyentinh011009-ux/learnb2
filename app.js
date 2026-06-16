@@ -244,7 +244,7 @@ async function selectTheme(themeId, themeName) {
             dayCard.className = `item-card ${isCompleted ? 'completed' : ''}`;
             dayCard.innerHTML = `
                 <h3>Day ${d}</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top:5px;">20 từ vựng B2 mục tiêu</p>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top:5px;">5 từ vựng B2 mục tiêu</p>
             `;
             
             dayCard.onclick = () => {

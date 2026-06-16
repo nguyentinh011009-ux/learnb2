@@ -294,7 +294,7 @@ async function importExcel() {
                 return;
             }
 
-            const vocabLimitPerDay = 20;
+            const vocabLimitPerDay = 5;
             const batchSize = 400; // Giới hạn an toàn của Firestore batch
             let processedCount = 0;
 
