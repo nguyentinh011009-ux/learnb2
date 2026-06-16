@@ -383,7 +383,7 @@ function checkAnswer() {
     if (isCorrect) {
         feedback.innerText = "Chính xác!";
         feedback.className = "feedback correct";
-        if (learningMode === "EN") speakWord(currentWord.word);
+        speakWord(currentWord.word);
         score++;
     } else {
         feedback.innerText = `Chưa đúng! Đáp án đúng: ${learningMode === 'EN' ? currentWord.meaning : currentWord.word}`;
@@ -490,3 +490,7 @@ function getDaysDifference(date1, date2) {
     const timeDiff = Math.abs(d2.getTime() - d1.getTime());
     return Math.floor(timeDiff / (1000 * 60 * 60 * 24));
 }
+// Quay lại bảng xem trước từ vựng của Day hiện tại khi học sinh dừng ôn tập
+window.goBackToPreview = function() {
+    showSection('preview-section');
+};

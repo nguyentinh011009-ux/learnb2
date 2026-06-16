@@ -145,5 +145,79 @@
 
     <!-- Mã thực thi quản trị không chứa Module chặn CORS -->
     <script src="admin.js"></script>
+<!-- MODAL QUẢN LÝ TỪ VỰNG CỦA CHỦ ĐỀ (MỚI) -->
+    <div id="vocab-manager-modal" class="modal-overlay">
+        <div class="modal-card" style="width: 700px; max-width: 95%;">
+            <div class="modal-header">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Modal" class="modal-logo">
+                <h3 id="vocab-manager-title">Quản lý từ vựng</h3>
+            </div>
+            <div class="modal-body" style="text-align: left;">
+                <!-- Thanh tìm kiếm từ vựng -->
+                <div class="search-bar-container" style="display: flex; gap: 8px; margin-bottom: 15px;">
+                    <input type="text" id="vocab-search-input" placeholder="Nhập từ vựng hoặc nghĩa cần tìm..." style="flex: 1;">
+                    <button id="btn-vocab-search" class="btn btn-primary" style="padding: 10px 15px;">
+                        <i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm
+                    </button>
+                    <button id="btn-vocab-reset" class="btn btn-secondary" style="padding: 10px 15px;">
+                        Tất cả
+                    </button>
+                </div>
+                <!-- Danh sách từ vựng có thể cuộn dọc -->
+                <div class="vocab-scroll-list" style="max-height: 320px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; background: #fff;">
+                    <table class="data-table" style="margin-top: 0; min-width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Từ vựng (Day)</th>
+                                <th>Phiên âm</th>
+                                <th>Nghĩa</th>
+                                <th style="text-align: right;">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vocab-manager-list-body">
+                            <!-- Nạp danh sách từ vựng qua JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="vocab-manager-close-btn" class="btn btn-secondary">Đóng</button>
+            </div>
+        </div>
+    </div>
+<!-- MODAL CHỈNH SỬA TỪ VỰNG CHI TIẾT (MỚI - THAY THẾ PROMPT) -->
+    <div id="vocab-edit-modal" class="modal-overlay">
+        <div class="modal-card" style="width: 450px; max-width: 90%;">
+            <div class="modal-header">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Modal" class="modal-logo">
+                <h3>Chỉnh sửa từ vựng</h3>
+            </div>
+            <form id="vocab-edit-form">
+                <div class="modal-body" style="text-align: left; display: flex; flex-direction: column; gap: 12px;">
+                    <input type="hidden" id="edit-vocab-id">
+                    <div>
+                        <label>Từ tiếng Anh</label>
+                        <input type="text" id="edit-vocab-word" required>
+                    </div>
+                    <div>
+                        <label>Phiên âm IPA</label>
+                        <input type="text" id="edit-vocab-ipa">
+                    </div>
+                    <div>
+                        <label>Nghĩa tiếng Việt</label>
+                        <input type="text" id="edit-vocab-meaning" required>
+                    </div>
+                    <div>
+                        <label>Day phân bổ</label>
+                        <input type="number" id="edit-vocab-day" min="1" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="vocab-edit-cancel-btn" class="btn btn-secondary" style="margin-right: 8px;">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

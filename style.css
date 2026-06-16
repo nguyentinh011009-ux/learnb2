@@ -687,3 +687,49 @@ body {
     25% { transform: translateX(-8px); }
     75% { transform: translateX(8px); }
 }
+@media (max-width: 768px) {
+    /* Khóa thanh cuộn ngang của khung bọc ngoài */
+    .vocab-list-wrapper {
+        overflow-x: hidden !important; 
+    }
+
+    /* Định hình lại bảng khống chế vừa vặn 100% màn hình di động */
+    .vocab-table {
+        min-width: 100% !important;
+        table-layout: fixed; /* Cố định tỷ lệ cột, không cho phép bảng tràn ra ngoài */
+        font-size: 0.8rem;   /* Thu nhỏ chữ toàn bảng */
+    }
+
+    /* Thu nhỏ khoảng cách đệm và tự động xuống dòng khi từ quá dài */
+    .vocab-table th, .vocab-table td {
+        padding: 8px 4px !important; 
+        word-break: break-word; /* Tự động ngắt từ và xuống dòng khi thiếu không gian */
+        vertical-align: middle;
+    }
+
+    /* Phân bổ tỷ lệ cột tối ưu cho màn hình hẹp */
+    .vocab-table th:nth-child(1), .vocab-table td:nth-child(1) {
+        width: 28%; /* Cột Từ vựng */
+    }
+    
+    .vocab-table th:nth-child(2), .vocab-table td:nth-child(2) {
+        width: 28%; /* Cột Phiên âm */
+        font-size: 0.72rem; /* Thu nhỏ chữ IPA thêm một chút để tránh vỡ dòng */
+    }
+    
+    .vocab-table th:nth-child(3), .vocab-table td:nth-child(3) {
+        width: 32%; /* Cột Nghĩa tiếng Việt */
+    }
+    
+    .vocab-table th:nth-child(4), .vocab-table td:nth-child(4) {
+        width: 12%; /* Cột Nút phát âm */
+        text-align: center;
+    }
+
+    /* Thu nhỏ kích thước nút loa phát âm trên điện thoại */
+    .btn-audio-table {
+        width: 28px;
+        height: 28px;
+        font-size: 0.75rem;
+    }
+}

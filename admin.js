@@ -12,7 +12,7 @@ const firebaseConfig = {
 // Khởi tạo Firebase SDK
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
-
+let currentEditingThemeId = null; // Quản lý chủ đề đang chọn chỉnh sửa từ vựng
 // Các thành phần xử lý Popup Modal
 let statusModal, modalTitle, modalMessage, modalSpinner, modalIcon, modalCloseBtn;
 
@@ -67,6 +67,45 @@ function switchTab(tabId, clickedBtn) {
 
 // Khởi tạo ứng dụng sau khi DOM sẵn sàng
 window.addEventListener('DOMContentLoaded', () => {
+// Ánh xạ các điều khiển của Popup Form sửa từ vựng mới
+    const vocabEditModal = document.getElementById('vocab-edit-modal');
+    const vocabEditForm = document.getElementById('vocab-edit-form');
+    const vocabEditCancelBtn = document.getElementById('vocab-edit-cancel-btn');
+
+    if (vocabEditCancelBtn) {
+        vocabEditCancelBtn.addEventListener('click', () => {
+            vocabEditModal.classList.remove('active');
+        });
+    }
+
+    if (vocabEditForm) {
+        vocabEditForm.addEventListener('submit', saveVocabEdit);
+    }
+// Ánh xạ các điều khiển quản lý từ vựng
+    const vocabManagerModal = document.getElementById('vocab-manager-modal');
+    const vocabManagerCloseBtn = document.getElementById('vocab-manager-close-btn');
+    const vocabSearchInput = document.getElementById('vocab-search-input');
+    const btnVocabSearch = document.getElementById('btn-vocab-search');
+    const btnVocabReset = document.getElementById('btn-vocab-reset');
+
+    if (vocabManagerCloseBtn) {
+        vocabManagerCloseBtn.addEventListener('click', () => {
+            vocabManagerModal.classList.remove('active');
+        });
+    }
+
+    if (btnVocabSearch) {
+        btnVocabSearch.addEventListener('click', () => {
+            loadVocabManagerList(currentEditingThemeId, vocabSearchInput.value.trim());
+        });
+    }
+
+    if (btnVocabReset) {
+        btnVocabReset.addEventListener('click', () => {
+            vocabSearchInput.value = '';
+            loadVocabManagerList(currentEditingThemeId);
+        });
+    }
     // Ánh xạ các phần tử modal
     statusModal = document.getElementById('status-modal');
     modalTitle = document.getElementById('modal-title');
@@ -151,6 +190,7 @@ async function createTheme(e) {
 }
 
 // Tải danh sách chủ đề đổ vào Select Option và List view
+// Tải danh sách chủ đề đổ vào Select Option và List view (bổ sung Sửa/Xóa)
 async function loadThemesToSelect() {
     const select = document.getElementById('select-theme-dest');
     const list = document.getElementById('active-themes-list');
@@ -172,14 +212,26 @@ async function loadThemesToSelect() {
 
         querySnapshot.forEach((doc) => {
             const theme = doc.data();
+            const themeId = doc.id;
+
             const option = document.createElement('option');
-            option.value = doc.id;
+            option.value = themeId;
             option.innerText = theme.name;
             select.appendChild(option);
 
+            // Tạo hàng danh sách chủ đề có kèm các nút điều khiển sửa/xóa
             const li = document.createElement('li');
-            li.innerHTML = `<i class="fa-solid fa-folder" style="color: #6366f1; margin-right: 8px;"></i> <strong>${theme.name}</strong>`;
-            li.style.padding = "10px 0";
+            li.innerHTML = `
+                <span><i class="fa-solid fa-folder" style="color: #6366f1; margin-right: 8px;"></i> <strong>${theme.name}</strong></span>
+                <div class="theme-actions">
+                    <button class="btn btn-small btn-secondary" onclick="openVocabManager('${themeId}', '${theme.name}')">
+                        <i class="fa-solid fa-pen-to-square"></i> Quản lý từ vựng
+                    </button>
+                    <button class="btn btn-small btn-danger" onclick="deleteTheme('${themeId}', '${theme.name}')">
+                        <i class="fa-solid fa-trash"></i> Xóa
+                    </button>
+                </div>
+            `;
             list.appendChild(li);
         });
     } catch (err) {
@@ -187,7 +239,6 @@ async function loadThemesToSelect() {
         select.innerHTML = '<option value="">Lỗi kết nối cơ sở dữ liệu</option>';
     }
 }
-
 // Hàm chuẩn hóa các key của row JSON (loại bỏ khoảng trắng, viết thường)
 function normalizeRow(row) {
     const normalized = {};
@@ -409,3 +460,189 @@ async function loadStudentList() {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #ef4444;">Không thể kết nối đến cơ sở dữ liệu.</td></tr>';
     }
 }
+// Xóa chủ đề đồng thời dọn dẹp toàn bộ từ vựng thuộc chủ đề đó
+async function deleteTheme(themeId, themeName) {
+    if (!confirm(`Bạn có chắc chắn muốn xóa chủ đề "${themeName}"? Hành động này sẽ xóa vĩnh viễn chủ đề này cùng toàn bộ từ vựng liên quan thuộc chủ đề.`)) {
+        return;
+    }
+
+    showPopup("Đang dọn dẹp", "Hệ thống đang tiến hành xóa dữ liệu chủ đề và từ vựng liên quan...", "loading");
+
+    try {
+        // 1. Quét và xóa toàn bộ các từ vựng thuộc chủ đề
+        const vocabSnapshot = await db.collection("vocabulary").where("themeId", "==", themeId).get();
+        
+        if (!vocabSnapshot.empty) {
+            const batchSize = 400;
+            const docs = vocabSnapshot.docs;
+            
+            for (let i = 0; i < docs.length; i += batchSize) {
+                const chunk = docs.slice(i, i + batchSize);
+                const batch = db.batch();
+                chunk.forEach(docSnap => {
+                    batch.delete(docSnap.ref);
+                });
+                await batch.commit();
+            }
+        }
+
+        // 2. Xóa bản ghi chủ đề
+        await db.collection("themes").doc(themeId).delete();
+
+        showPopup("Thành công", `Đã xóa chủ đề "${themeName}" cùng tất cả từ vựng đi kèm.`, "success");
+        loadThemesToSelect();
+    } catch (error) {
+        console.error("Lỗi xóa chủ đề: ", error);
+        showPopup("Thất bại", `Không thể thực hiện xóa: ${error.message}`, "error");
+    }
+}
+
+// Mở cửa sổ popup quản lý từ vựng
+async function openVocabManager(themeId, themeName) {
+    currentEditingThemeId = themeId;
+    document.getElementById('vocab-manager-title').innerText = `Chủ đề: ${themeName} - Quản lý từ vựng`;
+    document.getElementById('vocab-search-input').value = '';
+    
+    const modal = document.getElementById('vocab-manager-modal');
+    if (modal) {
+        modal.classList.add('active');
+    }
+    
+    loadVocabManagerList(themeId);
+}
+
+// Truy vấn danh sách từ vựng của chủ đề có bộ lọc tìm kiếm
+async function loadVocabManagerList(themeId, searchQuery = "") {
+    const tbody = document.getElementById('vocab-manager-list-body');
+    if (!tbody) return;
+
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Đang đọc danh sách từ...</td></tr>';
+
+    try {
+        const querySnapshot = await db.collection("vocabulary").where("themeId", "==", themeId).get();
+        tbody.innerHTML = '';
+
+        let list = [];
+        querySnapshot.forEach(docSnap => {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+        });
+
+        // Sắp xếp mặc định theo số Day, sau đó theo ký tự abc
+        list.sort((a, b) => {
+            if (a.day !== b.day) return a.day - b.day;
+            return a.word.localeCompare(b.word);
+        });
+
+        // Lọc nội bộ theo từ khóa (Tìm theo Từ, Nghĩa, hoặc Phiên âm)
+        if (searchQuery) {
+            const kw = searchQuery.toLowerCase();
+            list = list.filter(v => 
+                v.word.toLowerCase().includes(kw) || 
+                v.meaning.toLowerCase().includes(kw) || 
+                (v.ipa && v.ipa.toLowerCase().includes(kw))
+            );
+        }
+
+        if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-gray);">Không tìm thấy từ vựng nào phù hợp.</td></tr>';
+            return;
+        }
+
+        list.forEach(v => {
+            const tr = document.createElement('tr');
+            // Escape chuỗi đơn để tránh lỗi cú pháp JS khi truyền dữ liệu qua onclick
+            const escWord = v.word.replace(/'/g, "\\'");
+            const escMeaning = v.meaning.replace(/'/g, "\\'");
+            const escIpa = (v.ipa || "").replace(/'/g, "\\'");
+
+            tr.innerHTML = `
+                <td><strong>${v.word}</strong> <span style="color: var(--text-gray); font-size: 0.75rem;">(Day ${v.day})</span></td>
+                <td><span style="color: var(--secondary)">[${v.ipa || ''}]</span></td>
+                <td>${v.meaning}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                    <button class="btn btn-small btn-secondary" onclick="editVocab('${v.id}', '${escWord}', '${escMeaning}', '${escIpa}', ${v.day})">Sửa</button>
+                    <button class="btn btn-small btn-danger" onclick="deleteVocab('${v.id}')" style="margin-left: 4px;">Xóa</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error("Lỗi nạp từ vựng: ", error);
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #ef4444;">Lỗi tải dữ liệu.</td></tr>';
+    }
+}
+
+// Chỉnh sửa nhanh thông tin từ vựng qua hộp thoại prompt hệ thống
+// Mở Popup Form và điền sẵn dữ liệu từ vựng hiện có
+function editVocab(vocabId, currentWord, currentMeaning, currentIpa, currentDayVal) {
+    document.getElementById('edit-vocab-id').value = vocabId;
+    document.getElementById('edit-vocab-word').value = currentWord;
+    document.getElementById('edit-vocab-ipa').value = currentIpa;
+    document.getElementById('edit-vocab-meaning').value = currentMeaning;
+    document.getElementById('edit-vocab-day').value = currentDayVal;
+
+    const modal = document.getElementById('vocab-edit-modal');
+    if (modal) {
+        modal.classList.add('active');
+    }
+}
+
+// Lưu thay đổi từ Form cập nhật lên Firestore
+async function saveVocabEdit(e) {
+    e.preventDefault();
+
+    const vocabId = document.getElementById('edit-vocab-id').value;
+    const word = document.getElementById('edit-vocab-word').value.trim();
+    const ipa = document.getElementById('edit-vocab-ipa').value.trim();
+    const meaning = document.getElementById('edit-vocab-meaning').value.trim();
+    const day = parseInt(document.getElementById('edit-vocab-day').value, 10);
+
+    if (!word || !meaning || isNaN(day)) {
+        alert("Vui lòng điền đầy đủ thông tin hợp lệ.");
+        return;
+    }
+
+    // Đóng Popup Form sửa đổi
+    document.getElementById('vocab-edit-modal').classList.remove('active');
+
+    showPopup("Đang cập nhật", "Đang ghi nhận thay đổi thông tin từ vựng...", "loading");
+
+    try {
+        await db.collection("vocabulary").doc(vocabId).update({
+            word: word,
+            meaning: meaning,
+            ipa: ipa,
+            day: day
+        });
+        showPopup("Thành công", "Cập nhật dữ liệu từ vựng thành công!", "success");
+        // Tải lại danh sách từ vựng hiện hành
+        loadVocabManagerList(currentEditingThemeId, document.getElementById('vocab-search-input').value.trim());
+    } catch (error) {
+        console.error("Lỗi sửa từ vựng: ", error);
+        showPopup("Thất bại", "Không thể lưu chỉnh sửa dữ liệu.", "error");
+    }
+}
+
+// Đảm bảo hàm mở Form có phạm vi hoạt động toàn cục khi render từ danh sách
+window.editVocab = editVocab;
+// Xóa từ vựng đơn lẻ
+async function deleteVocab(vocabId) {
+    if (!confirm("Bạn có chắc chắn muốn xóa từ vựng này không?")) return;
+
+    showPopup("Đang xóa", "Hệ thống đang loại bỏ từ vựng ra khỏi dữ liệu...", "loading");
+
+    try {
+        await db.collection("vocabulary").doc(vocabId).delete();
+        showPopup("Thành công", "Đã xóa từ vựng thành công!", "success");
+        loadVocabManagerList(currentEditingThemeId, document.getElementById('vocab-search-input').value.trim());
+    } catch (error) {
+        console.error("Lỗi xóa từ vựng đơn lẻ: ", error);
+        showPopup("Thất bại", "Xóa từ vựng không thành công.", "error");
+    }
+}
+
+// Xuất các hàm ra phạm vi window để gọi trực tiếp từ onclick bên ngoài Module
+window.deleteTheme = deleteTheme;
+window.openVocabManager = openVocabManager;
+window.editVocab = editVocab;
+window.deleteVocab = deleteVocab;
