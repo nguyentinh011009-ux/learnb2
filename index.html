@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>learnB2 - Học Từ Vựng Mỗi Ngày</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png">
+    <link rel="icon" href="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome cho icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase Compat SDKs (Hỗ trợ chạy local file:// không bị chặn CORS) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <!-- Màn hình Đăng nhập -->
+    <div id="login-screen" class="screen active">
+        <div class="glass-card login-card">
+            <div class="logo-container">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo" class="login-brand-logo">
+                <h2>B2 VOCABULARY</h2>
+                <p>Nâng tầm từ vựng mỗi ngày</p>
+            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="username" placeholder="Số điện thoại đăng nhập" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="password" placeholder="Mật khẩu" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Đăng Nhập</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Màn hình chính sau khi đăng nhập -->
+    <div id="main-screen" class="screen">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="user-info">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Mini" class="header-logo-mini">
+                <div>
+                    <h3 id="student-name">Học sinh</h3>
+                    <span class="role-badge">B2 Member</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="streak-container animate-pulse">
+                    <i class="fa-solid fa-fire fire-icon"></i>
+                    <span id="streak-count">0</span> ngày
+                </div>
+                <button id="btn-logout" class="btn btn-icon-only" title="Đăng xuất">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <!-- Bước 1: Chọn chủ đề -->
+            <section id="theme-selection" class="dashboard-section active">
+                <h2 class="section-title"><i class="fa-solid fa-book-open"></i> Chọn chủ đề học</h2>
+                <div class="grid-layout" id="themes-grid">
+                    <!-- Danh sách chủ đề render tự động ở đây -->
+                </div>
+            </section>
+
+            <!-- Bước 2: Chọn Day trong chủ đề -->
+            <section id="day-selection" class="dashboard-section">
+                <div class="back-bar">
+                    <button class="btn-back" onclick="showSection('theme-selection')">
+                        <i class="fa-solid fa-arrow-left"></i> Quay lại
+                    </button>
+                    <h2 id="selected-theme-title">Tên Chủ Đề</h2>
+                </div>
+                <p class="limit-warning"><i class="fa-solid fa-circle-exclamation"></i> Giới hạn học mới hôm nay: <span id="today-learned-count">0</span>/2 Day</p>
+                <div class="grid-layout" id="days-grid">
+                    <!-- Các Day render tự động ở đây -->
+                </div>
+            </section>
+
+            <!-- Bước 3: Xem trước từ vựng của Day -->
+            <section id="preview-section" class="dashboard-section">
+                <div class="back-bar">
+                    <button class="btn-back" onclick="goBackToDays()">
+                        <i class="fa-solid fa-arrow-left"></i> Quay lại
+                    </button>
+                    <h2 id="preview-title">Danh sách từ vựng</h2>
+                </div>
+                <div class="vocab-list-wrapper">
+                    <table class="vocab-table">
+                        <thead>
+                            <tr>
+                                <th>Từ vựng</th>
+                                <th>Phiên âm (IPA)</th>
+                                <th>Nghĩa tiếng Việt</th>
+                                <th>Nghe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vocab-preview-list">
+                            <!-- Nạp từ vựng bằng JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="action-bar flex-btn-group">
+                    <button class="btn btn-primary flex-btn" onclick="startLearning('EN')">
+                        <i class="fa-solid fa-spell-check"></i> Chế độ Anh -> Việt
+                    </button>
+                    <button class="btn btn-secondary flex-btn" onclick="startLearning('VI')">
+                        <i class="fa-solid fa-language"></i> Chế độ Việt -> Anh
+                    </button>
+                </div>
+            </section>
+
+            <!-- Bước 4: Chế độ ôn tập/học tập thực tế -->
+            <section id="learning-section" class="dashboard-section">
+                <div class="practice-card glass-card">
+                    <div class="practice-header">
+                        <span id="practice-mode-indicator">Chế độ</span>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="learning-progress" style="width: 0%"></div>
+                        </div>
+                        <span id="question-index" class="q-badge">1/20</span>
+                    </div>
+
+                    <div class="question-box">
+                        <div class="prompt-text" id="prompt-word">Prompt</div>
+                        <button class="btn-audio" id="btn-audio-prompt" onclick="speakCurrentWord()">
+                            <i class="fa-solid fa-volume-high animate-pulse"></i> Nghe phát âm
+                        </button>
+                    </div>
+
+                    <div class="answer-box">
+                        <input type="text" id="user-answer" placeholder="Nhập đáp án..." autocomplete="off">
+                        <button class="btn btn-submit" id="btn-submit-answer">Gửi</button>
+                    </div>
+
+                    <div id="feedback-message" class="feedback"></div>
+
+                    <div class="quit-action-area">
+                        <button class="btn-back mt-2" onclick="goBackToDays()">
+                            <i class="fa-solid fa-chevron-left"></i> Dừng học & Quay lại
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- POPUP MODAL THÔNG BÁO TIẾN TRÌNH & THÀNH TÍCH -->
+    <div id="app-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Modal" class="modal-logo">
+                <h3 id="modal-title">Thông báo</h3>
+            </div>
+            <div class="modal-body">
+                <div id="modal-icon-container" class="modal-icon-container">
+                    <!-- Icon động -->
+                </div>
+                <div id="modal-spinner" class="spinner"></div>
+                <p id="modal-message">Vui lòng đợi giây lát...</p>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-close-btn" class="btn btn-primary">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logic ứng dụng không mô-đun -->
+    <script src="app.js"></script>
+</body>
+</html>

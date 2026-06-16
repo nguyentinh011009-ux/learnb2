@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2 Admin Dashboard</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png">
+    <link rel="icon" href="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="admin-style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Thư viện SheetJS đọc file Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- Firebase Compat SDKs (Giúp chạy trực tiếp từ file:// không bị lỗi CORS) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <div class="admin-wrapper">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo" class="brand-logo">
+                <h2>B2 ADMIN</h2>
+            </div>
+            <nav class="menu">
+                <a href="#" class="menu-item active" id="btn-tab-themes">
+                    <i class="fa-solid fa-folder-plus"></i>Quản lý Từ Vựng
+                </a>
+                <a href="#" class="menu-item" id="btn-tab-students">
+                    <i class="fa-solid fa-users-gear"></i>Cấp tài khoản
+                </a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="content-header">
+                <div class="header-title-area">
+                    <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Mini" class="header-logo-mini">
+                    <h1>Bảng Quản Trị Hệ Thống</h1>
+                </div>
+            </header>
+
+            <!-- TAB 1: Quản lý từ vựng và nạp Excel -->
+            <section id="tab-themes" class="admin-tab active">
+                <div class="flex-row">
+                    <!-- Tạo chủ đề -->
+                    <div class="card card-half">
+                        <h2><i class="fa-solid fa-plus"></i> Tạo Chủ Đề Mới</h2>
+                        <form id="theme-form" class="mt-1">
+                            <label>Tên chủ đề học</label>
+                            <input type="text" id="theme-name" placeholder="Ví dụ: Technology, Environment,..." required>
+                            <button type="submit" class="btn btn-primary mt-1">Lưu Chủ Đề</button>
+                        </form>
+                    </div>
+
+                    <!-- Upload Excel -->
+                    <div class="card card-half">
+                        <h2><i class="fa-solid fa-file-excel"></i> Import Excel vào Chủ Đề</h2>
+                        <p class="guide-text">Cột Excel bắt buộc chứa tiêu đề: <strong>word</strong> (tiếng Anh) và <strong>meaning</strong> (tiếng Việt). Có thể thêm cột <strong>ipa</strong>. *Tự động chia 20 từ / Day.</p>
+                        
+                        <div class="mt-1">
+                            <label>Chọn chủ đề đích</label>
+                            <select id="select-theme-dest">
+                                <option value="">Đang tải danh sách chủ đề...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="file-drop-area mt-1">
+                            <span class="fake-btn" id="file-label-text">Chọn file Excel (.xlsx)</span>
+                            <input class="file-input" type="file" id="excel-file" accept=".xlsx, .xls">
+                        </div>
+                        <button type="button" class="btn btn-secondary mt-1" id="btn-import-excel">
+                            <i class="fa-solid fa-upload"></i> Thực hiện Import
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card mt-2">
+                    <h2>Chủ đề hiện có</h2>
+                    <ul class="theme-list" id="active-themes-list"></ul>
+                </div>
+            </section>
+
+            <!-- TAB 2: Cấp tài khoản học sinh -->
+            <section id="tab-students" class="admin-tab">
+                <div class="card">
+                    <h2><i class="fa-solid fa-user-plus"></i> Cấp tài khoản mới cho Học Sinh</h2>
+                    <form id="student-form" class="grid-form mt-1">
+                        <div>
+                            <label>Họ và Tên</label>
+                            <input type="text" id="student-fullname" placeholder="Nguyễn Văn A" required>
+                        </div>
+                        <div>
+                            <label>Số điện thoại (Dùng đăng nhập)</label>
+                            <input type="tel" id="student-phone" placeholder="Số điện thoại đăng nhập" required>
+                        </div>
+                        <div class="form-action">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-key"></i> Tạo tài khoản tự động
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card mt-2">
+                    <h2>Tài khoản được cấp gần đây</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Họ & Tên</th>
+                                <th>Số điện thoại (User)</th>
+                                <th>Mật khẩu cấp sẵn</th>
+                                <th>Streak (Lửa)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-list-body">
+                            <!-- Đọc dữ liệu sinh viên gửi về -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- POPUP MODAL THÔNG BÁO TIẾN TRÌNH & KẾT QUẢ -->
+    <div id="status-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <img src="https://res.cloudinary.com/dsnlbzjby/image/upload/q_auto/f_auto/v1781613752/ChatGPT_Image_19_42_03_16_thg_6_2026_itptye.png" alt="B2 Logo Modal" class="modal-logo">
+                <h3 id="modal-title">Thông báo hệ thống</h3>
+            </div>
+            <div class="modal-body">
+                <div id="modal-icon-container" class="modal-icon-container">
+                    <!-- Icon trạng thái động -->
+                </div>
+                <div id="modal-spinner" class="spinner"></div>
+                <p id="modal-message">Đang tải dữ liệu, vui lòng đợi trong giây lát...</p>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-close-btn" class="btn btn-secondary">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mã thực thi quản trị không chứa Module chặn CORS -->
+    <script src="admin.js"></script>
+</body>
+</html>
